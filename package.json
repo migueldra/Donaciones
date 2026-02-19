@@ -1,0 +1,26 @@
+{
+  "name": "proyecto-donaciones",
+  "version": "1.0.0",
+  "description": "Proyecto full-stack de donaciones",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "react-donaciones"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:frontend": "npm run dev --workspace=react-donaciones",
+    "dev:all": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "build": "npm run build --workspace=backend && npm run build --workspace=react-donaciones",
+    "build:backend": "npm run build --workspace=backend",
+    "build:frontend": "npm run build --workspace=react-donaciones",
+    "install:all": "npm install && npm install --workspace=backend && npm install --workspace=react-donaciones"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  },
+  "keywords": ["donaciones", "full-stack", "react", "fastify"],
+  "author": "",
+  "license": "MIT"
+}

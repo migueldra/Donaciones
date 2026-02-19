@@ -133,51 +133,82 @@ const DonationWidget = () => {
     return finalUrl
   }
 
-  const submitEpaycoForm = () => {
-    const amount = formData.amount || 0
-    const amountInCents = Math.round(amount * 100)
-    const baseUrl = window.location.origin
-    
-    // Generar ID de factura único
-    const invoiceId = `DON-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
-    
-    // Crear formulario dinámicamente
-    const form = document.createElement('form')
-    form.method = 'POST'
-    form.action = ePaycoConfig.checkoutUrl
-    form.style.display = 'none'
-    
-    // Campos requeridos de ePayco
-    const fields = {
-      p_cust_id_cliente: ePaycoConfig.customerId,
-      p_key: ePaycoConfig.key,
-      p_id_factura: invoiceId,
-      p_description: ePaycoConfig.description,
-      p_detalle: ePaycoConfig.detail,
-      p_amount: amountInCents.toString(),
-      p_currency_code: ePaycoConfig.currencyCode,
-      p_referencia: invoiceId,
-      p_test_request: ePaycoConfig.testMode ? 'true' : 'false',
-      p_url_respuesta: baseUrl + ePaycoConfig.returnUrl,
-      p_url_confirmacion: baseUrl + ePaycoConfig.confirmationUrl,
-      // Información del comprador (opcional pero recomendado)
-      p_billing_name: formData.name || '',
-      p_billing_email: formData.email || '',
-      p_billing_document: formData.document || '',
+  const handleEpaycoSmartCheckout = async () => {
+    try {
+      // URL del backend - ajustar según tu configuración
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+      
+      // Crear sesión en el backend
+      const response = await fetch(`${API_URL}/api/payments/epayco/session`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          amount: formData.amount || 0,
+          currency: 'COP',
+          name: 'Donación Comunidad Judía',
+          description: `Donación de $${(formData.amount || 0).toLocaleString('es-CO')} COP`,
+          customerEmail: formData.email,
+          customerName: formData.name,
+          customerDocument: formData.document,
+          invoiceId: `DON-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.message || 'Error al crear sesión de pago')
+      }
+
+      const { data } = await response.json()
+      const { sessionId } = data
+
+      // Verificar que ePayco está disponible
+      if (typeof window === 'undefined' || !window.ePayco) {
+        throw new Error('ePayco Smart Checkout no está disponible. Por favor, recarga la página.')
+      }
+
+      // Configurar y abrir Smart Checkout
+      const checkout = window.ePayco.checkout.configure({
+        sessionId: sessionId,
+        type: 'onpage', // 'onpage' | 'standard'
+        test: ePaycoConfig.testMode || false,
+      })
+
+      // Event handlers
+      checkout.onCreated(() => {
+        console.log('✅ ePayco Smart Checkout creado')
+        toast.success('Checkout abierto', {
+          description: 'Completa el pago en el formulario',
+        })
+      })
+
+      checkout.onErrors((errors: any) => {
+        console.error('❌ Error en ePayco:', errors)
+        toast.error('Error en el proceso de pago', {
+          description: 'Por favor, intenta nuevamente',
+        })
+        setIsLoading(false)
+      })
+
+      checkout.onClosed(() => {
+        console.log('🔒 ePayco Smart Checkout cerrado')
+        setIsLoading(false)
+        // Opcional: redirigir o actualizar estado
+        // window.location.href = '/donacion-exitosa'
+      })
+
+      // Abrir checkout
+      checkout.open()
+    } catch (error) {
+      console.error('Error al procesar pago con ePayco:', error)
+      toast.error('Error al procesar el pago', {
+        description: error instanceof Error ? error.message : 'Por favor, intenta nuevamente',
+        duration: 5000,
+      })
+      setIsLoading(false)
     }
-    
-    // Agregar campos al formulario
-    Object.entries(fields).forEach(([name, value]) => {
-      const input = document.createElement('input')
-      input.type = 'hidden'
-      input.name = name
-      input.value = value
-      form.appendChild(input)
-    })
-    
-    // Agregar formulario al DOM y enviarlo
-    document.body.appendChild(form)
-    form.submit()
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -191,24 +222,10 @@ const DonationWidget = () => {
     setIsLoading(true)
 
     try {
-      // Si es ePayco, usar formulario POST
+      // Si es ePayco, usar Smart Checkout
       if (paymentGatewayType === 'epayco') {
-        if (!ePaycoConfig.customerId || !ePaycoConfig.key) {
-          toast.error('La pasarela de pagos ePayco no está configurada correctamente. Por favor, contacta al administrador.')
-          setIsLoading(false)
-          return
-        }
-
-        // Mostrar mensaje de redirección
-        toast.info('Redirigiendo a ePayco...', {
-          description: 'Serás redirigido en un momento',
-          duration: 2000,
-        })
-
-        // Enviar formulario después de un breve delay
-        setTimeout(() => {
-          submitEpaycoForm()
-        }, 500)
+        // Usar Smart Checkout de ePayco
+        await handleEpaycoSmartCheckout()
         return
       }
 
