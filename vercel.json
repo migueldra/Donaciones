@@ -1,0 +1,5 @@
+{
+  "buildCommand": "npm run build --workspace=backend && npm run build --workspace=react-donaciones",
+  "outputDirectory": "react-donaciones/dist",
+  "installCommand": "npm install"
+}
