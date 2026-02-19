@@ -1,4 +1,5 @@
-import { PrismaClient, OrderStatus } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
+import { OrderStatus } from '../types';
 import logger from '../utils/logger';
 import type { CreateOrderInput } from '../types';
 

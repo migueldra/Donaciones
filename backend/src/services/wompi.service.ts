@@ -16,17 +16,16 @@ interface WompiCheckoutRequest {
 }
 
 export class WompiService {
-  private readonly baseUrl: string;
-  private readonly publicKey: string;
-  private readonly privateKey: string;
-  private readonly integritySecret: string;
-  private readonly webhookSecret: string;
+  private readonly baseUrl?: string;
+  private readonly publicKey?: string;
+  private readonly privateKey?: string;
+  private readonly webhookSecret?: string;
 
   constructor() {
     this.baseUrl = env.WOMPI_BASE_URL;
     this.publicKey = env.WOMPI_PUBLIC_KEY;
     this.privateKey = env.WOMPI_PRIVATE_KEY;
-    this.integritySecret = env.WOMPI_INTEGRITY_SECRET;
+    // Wompi integrity secret is not required by current implementation
     this.webhookSecret = env.WOMPI_WEBHOOK_SECRET;
   }
 
@@ -64,8 +63,8 @@ export class WompiService {
         throw new Error(`Wompi API error: ${response.status} ${response.statusText}`);
       }
 
-      const data = await response.json();
-      
+      const data: any = await response.json();
+
       logger.info({ transactionId: data.data?.id }, 'Wompi checkout created successfully');
 
       return {
@@ -83,10 +82,11 @@ export class WompiService {
    */
   validateWebhookSignature(payload: string, signature: string): boolean {
     try {
+      if (!this.webhookSecret) return false;
       const hmac = crypto.createHmac('sha256', this.webhookSecret);
       hmac.update(payload);
       const calculatedSignature = hmac.digest('hex');
-      
+
       return crypto.timingSafeEqual(
         Buffer.from(signature),
         Buffer.from(calculatedSignature)
@@ -106,7 +106,7 @@ export class WompiService {
     }
 
     const p = payload as Record<string, unknown>;
-    
+
     return (
       typeof p.event === 'string' &&
       p.data !== null &&
@@ -136,7 +136,7 @@ export class WompiService {
         throw new Error(`Wompi API error: ${response.status}`);
       }
 
-      const data = await response.json();
+      const data: any = await response.json();
       return {
         status: data.data?.status || 'UNKNOWN',
         amount_in_cents: data.data?.amount_in_cents || 0,

@@ -23,13 +23,14 @@ app.register(cors, {
 app.register(rateLimit, {
   max: 100, // Limit each IP to 100 requests per windowMs
   timeWindow: '1 minute',
-  errorResponseBuilder: (request, context) => {
+  errorResponseBuilder: (_request, context) => {
     return {
       error: 'RATE_LIMIT_EXCEEDED',
       message: `Rate limit exceeded, retry in ${context.ttl} seconds`,
     };
   },
 });
+
 
 // Health check
 app.get('/health', async () => {

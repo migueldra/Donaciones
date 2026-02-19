@@ -69,7 +69,7 @@ export class PaymentsService {
   /**
    * Processes webhook event from Wompi
    */
-  async processWebhook(payload: WompiWebhookPayload, signature: string) {
+  async processWebhook(payload: WompiWebhookPayload, _signature: string) {
     try {
       const transaction = payload.data.transaction;
       const transactionId = transaction.id;

@@ -80,7 +80,7 @@ export class EpaycoService {
         throw new Error(`ePayco authentication error: ${response.status} ${response.statusText}`);
       }
 
-      const data: EpaycoAuthResponse = await response.json();
+      const data = (await response.json()) as EpaycoAuthResponse;
       
       // Cache token (expires in ~20 minutes, we'll refresh after 15)
       this.authToken = data.token;
@@ -156,7 +156,7 @@ export class EpaycoService {
         throw new Error(`ePayco session creation error: ${response.status} ${response.statusText}`);
       }
 
-      const data: EpaycoSessionResponse = await response.json();
+      const data = (await response.json()) as EpaycoSessionResponse;
 
       if (!data.success || !data.data?.sessionId) {
         logger.error({ data }, 'ePayco session creation returned unsuccessful response');
@@ -178,7 +178,7 @@ export class EpaycoService {
   /**
    * Validates webhook signature from ePayco
    */
-  validateWebhookSignature(payload: unknown, signature: string): boolean {
+  validateWebhookSignature(payload: unknown, _signature: string): boolean {
     try {
       // ePayco uses different signature validation
       // For now, we'll validate based on the structure
